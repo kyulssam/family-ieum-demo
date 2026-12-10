@@ -251,12 +251,14 @@
 
   function determineSide(pathInfo, target, me) {
     if (!pathInfo || !pathInfo.tokens) return { side: 'other', sideLabel: '우리 가족' };
-    const t0 = pathInfo.tokens[0];
+    const tokens = pathInfo.tokens;
+    const t0 = tokens[0];
     if (pathInfo.path === 'SELF') return { side: 'nuclear', sideLabel: '나' };
+    // 우리 집: 한 단계 관계(부모·형제자매·배우자·자녀)와 그 아래 자녀 계열(손주 등)
+    if (tokens.length === 1 || tokens.every((t) => t === 'C')) return { side: 'nuclear', sideLabel: '우리 집' };
     if (t0 === 'F') return { side: 'paternal', sideLabel: '아빠 쪽' };
     if (t0 === 'M') return { side: 'maternal', sideLabel: '엄마 쪽' };
     if (t0 === 'S') return { side: 'inlaw', sideLabel: '배우자 쪽' };
-    if (t0 === 'B' || t0 === 'Z' || t0 === 'C') return { side: 'nuclear', sideLabel: '우리 집' };
     return { side: 'other', sideLabel: '우리 가족' };
   }
 
