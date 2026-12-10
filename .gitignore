@@ -1,0 +1,6 @@
+.vercel
+.claude/
+.DS_Store
+Thumbs.db
+*.zip
+.env*

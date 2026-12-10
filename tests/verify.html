@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리가족 이음 · 자동 검증 테스트</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Kalam:wght@400;700&family=Lora:wght@600;700&family=Mulish:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="../js/config.js"></script>
+  <script src="../js/lunar.js"></script>
+  <script src="../js/zodiac-art.js"></script>
+  <script src="../js/kinship.js"></script>
+  <script src="../js/age-zodiac.js"></script>
+  <script src="../js/seed-data.js"></script>
+  <script src="../js/store.js"></script>
+</head>
+<body class="theme-adult p-6 max-w-4xl mx-auto">
+  <div class="adult-card p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h1 class="text-2xl">우리가족 이음 · 핵심 로직 검증 테스트</h1>
+      <a href="../index.html" class="pill-btn pill-btn-adult text-xs">앱으로 이동</a>
+    </div>
+    <div id="summary" class="mb-4 font-bold"></div>
+    <div id="results" class="space-y-2 text-sm"></div>
+  </div>
+
+  <script>
+    (async function () {
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+      let passed = 0;
+      let failed = 0;
+
+      function assert(name, cond, detail) {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-xl ' + (cond ? 'bg-[#defde4] text-[#197e25]' : 'bg-[#fdecef] text-[#ce1736]');
+        div.innerHTML = '<strong>' + (cond ? 'PASS' : 'FAIL') + '</strong> · ' + name + (detail ? ' <span class="text-xs opacity-80">(' + detail + ')</span>' : '');
+        resultsEl.appendChild(div);
+        if (cond) passed++; else failed++;
+      }
+
+      // 1. Lunar tests
+      const seollalCases = [
+        [2020, 1, 25, 2020],
+        [2023, 1, 22, 2023],
+        [2024, 2, 10, 2024],
+        [2025, 1, 29, 2025],
+        [2026, 2, 17, 2026]
+      ];
+      seollalCases.forEach(([sy, sm, sd, expectedLy]) => {
+        const l = Ieum.Lunar.solarToLunar(sy, sm, sd);
+        assert('설날 음력 변환 ' + sy + '-' + sm + '-' + sd, l && l.year === expectedLy && l.month === 1 && l.day === 1 && !l.isLeap, l ? l.formatted : 'null');
+      });
+
+      const rt = Ieum.Lunar.lunarToSolar(1984, 4, 14, false);
+      assert('음력 1984-04-14 → 양력 왕복 변환', rt && rt.formatted === '1984-05-14', rt ? rt.formatted : 'null');
+
+      const series10 = Ieum.Lunar.getLunarSeries10Years(3, 5, false, 2026);
+      assert('음력 10년치 양력 변환 시리즈', series10.length === 10, 'count=' + series10.length);
+
+      // 2. Kinship tests
+      Ieum.Store.resetDemoData();
+      const db = Ieum.Store.getDb();
+      const people = Ieum.Store.getApprovedPeople();
+      const today2026 = new Date('2026-12-09');
+
+      const kHaneul = Ieum.Kinship.calculateKinship('p_seojun', 'p_haneul', people, db.titles, today2026);
+      assert(
+        'PRD 예시 문구: 고모 · 3촌 · 아빠의 누나예요 · 나보다 32살 많아요',
+        kHaneul.kidsSentence === '고모 · 3촌 · 아빠의 누나예요 · 나보다 32살 많아요',
+        kHaneul.kidsSentence
+      );
+
+      const kMinsu = Ieum.Kinship.calculateKinship('p_seojun', 'p_minsu', people, db.titles, today2026);
+      assert('아버지 호칭/촌수 (F)', kMinsu.title === '아빠' && kMinsu.chon === 1, kMinsu.kidsSentence);
+
+      const kSeoa = Ieum.Kinship.calculateKinship('p_seojun', 'p_seoa', people, db.titles, today2026);
+      assert('여동생 호칭/촌수 (Z)', kSeoa.title === '여동생' && kSeoa.chon === 2, kSeoa.kidsSentence);
+
+      const kGf1 = Ieum.Kinship.calculateKinship('p_seojun', 'p_gf1', people, db.titles, today2026);
+      assert('친할아버지 (F.F)', kGf1.title === '할아버지' && kGf1.chon === 2, kGf1.kidsSentence);
+
+      const kGm2 = Ieum.Kinship.calculateKinship('p_seojun', 'p_gm2', people, db.titles, today2026);
+      assert('외할머니 (M.M)', kGm2.title === '외할머니' && kGm2.chon === 2, kGm2.kidsSentence);
+
+      const kHyunwoo = Ieum.Kinship.calculateKinship('p_seojun', 'p_hyunwoo', people, db.titles, today2026);
+      assert('미혼 삼촌 (F.B)', kHyunwoo.title === '삼촌' && kHyunwoo.chon === 3, kHyunwoo.kidsSentence);
+
+      const kTaehoon = Ieum.Kinship.calculateKinship('p_seojun', 'p_taehoon', people, db.titles, today2026);
+      assert('고모부 인척 (F.Z.S)', kTaehoon.title === '고모부' && kTaehoon.isAffinal && kTaehoon.chon === 3, kTaehoon.chonLabel);
+
+      const kJunhyuk = Ieum.Kinship.calculateKinship('p_seojun', 'p_junhyuk', people, db.titles, today2026);
+      assert('외삼촌 (M.B)', kJunhyuk.title === '외삼촌' && kJunhyuk.chon === 3, kJunhyuk.kidsSentence);
+
+      const kHayun = Ieum.Kinship.calculateKinship('p_seojun', 'p_hayun', people, db.titles, today2026);
+      assert('고종사촌 누나 (F.Z.C)', kHayun.title === '사촌 누나' && kHayun.chon === 4, kHayun.kidsSentence);
+
+      const kSpouse = Ieum.Kinship.calculateKinship('p_minsu', 'p_jieun', people, db.titles, today2026);
+      assert('배우자 무촌 (S)', kSpouse.chonLabel === '무촌' && kSpouse.chon === 0, kSpouse.chonLabel);
+
+      // 3. Zodiac & AgeName tests
+      const preSeollal = Ieum.AgeZodiac.getPersonZodiac({ solarBirth: '2026-02-16' }, db.zodiac);
+      const onSeollal = Ieum.AgeZodiac.getPersonZodiac({ solarBirth: '2026-02-17' }, db.zodiac);
+      assert('설날 경계 띠 계산 (2026-02-16 뱀 vs 2026-02-17 말)', preSeollal.animal === '뱀' && onSeollal.animal === '말', preSeollal.animal + ' / ' + onSeollal.animal);
+
+      const donggap = Ieum.AgeZodiac.getZodiacRelationBadge(
+        { id: 'a', solarBirth: '2026-05-01' },
+        { id: 'b', solarBirth: '2014-08-03' },
+        db.zodiac
+      );
+      assert('띠동갑 배지 감지 (12년 차이 말띠)', donggap === '띠동갑이에요', donggap);
+
+      const gf1AgeName = Ieum.AgeZodiac.getPersonAgeNameStatus(
+        Ieum.Store.getPersonById('p_gf1'),
+        db.ageNames,
+        db.settings,
+        today2026
+      );
+      assert('올해 칠순 배지 (1957년생 세는나이 70)', gf1AgeName && gf1AgeName.badge === '올해 고희·칠순이에요', gf1AgeName ? gf1AgeName.badge : 'null');
+
+      // 4. Security & Intake flow
+      assert('PIN 검증 성공/실패', Ieum.Store.verifyPin('1234') === true && Ieum.Store.verifyPin('0000') === false);
+      assert('어른용 허용 이메일 검증', Boolean(Ieum.Store.verifyAdultEmail('haneul@family.example')) && !Ieum.Store.verifyAdultEmail('stranger@gmail.com'));
+
+      const kidsSafe = Ieum.Store.toKidsSafePerson(Ieum.Store.getPersonById('p_haneul'));
+      assert('어린이용 개인정보 마스킹 (전화/이메일/도로명주소 미포함)', !('phone' in kidsSafe) && !('email' in kidsSafe) && !('address' in kidsSafe) && kidsSafe.city === '수원', 'city=' + kidsSafe.city);
+
+      const sub = await Ieum.Store.submitIntake({
+        name: '테스트가족',
+        gender: 'F',
+        solarBirth: '2000-01-01',
+        lunarBirth: '1999-11-25',
+        celebrateCalendar: 'solar',
+        address: '서울시 강남구',
+        city: '서울',
+        email: 'test@family.example',
+        phone: '010-0000-2222'
+      });
+      assert('F7 제출 시 승인 대기(pending) 저장', sub.status === 'pending' && Ieum.Store.getPendingPeople().some((x) => x.id === sub.id));
+
+      await Ieum.Store.approvePerson(sub.id, 'lunar');
+      const approvedSub = Ieum.Store.getPersonById(sub.id);
+      assert('관리자 승인 후 approved 전환 및 챙기는 생일 확정', approvedSub.status === 'approved' && approvedSub.celebrateCalendar === 'lunar');
+
+      // Restore clean seed after tests
+      Ieum.Store.resetDemoData();
+
+      summaryEl.textContent = '총 ' + (passed + failed) + '개 중 ' + passed + '개 통과, ' + failed + '개 실패';
+      summaryEl.className = 'mb-4 font-bold text-lg ' + (failed === 0 ? 'text-[#006241]' : 'text-[#ce1736]');
+    })();
+  </script>
+</body>
+</html>
