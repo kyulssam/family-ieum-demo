@@ -1055,6 +1055,48 @@ html, body {
     };
   }
 
+  // 경로 중간에 배우자(S)를 거쳐 다른 집안으로 넘어가는 지점 (예: F.Z.S.F = 고모부의 아버지)
+  // 맨 앞 S(배우자 쪽)나 맨 끝 S(고모부·외숙모 같은 가족의 배우자)는 해당하지 않음
+  function findSaddonBridge(tokens) {
+    for (let i = 1; i < tokens.length - 1; i++) {
+      if (tokens[i] === 'S') return i;
+    }
+    return -1;
+  }
+
+  function buildSaddonTitle(pathInfo, me, target, byId, titlesTable) {
+    const tokens = pathInfo.tokens;
+    const nodes = pathInfo.nodes;
+    const k = findSaddonBridge(tokens);
+    const anchor = byId[nodes[k + 1]];
+    const subPath = { path: tokens.slice(0, k + 1).join('.'), tokens: tokens.slice(0, k + 1), nodes: nodes.slice(0, k + 2) };
+    const am = matchTitleFromTable(subPath, me, anchor, byId, titlesTable);
+    const anchorTitle = am ? am.callTitle : buildFallbackTitle(subPath, me, anchor, byId).title;
+
+    const rest = tokens.slice(k + 1);
+    const restNodes = nodes.slice(k + 2);
+    const words = rest.map((t, i) => {
+      const nodePerson = byId[restNodes[i]];
+      const female = nodePerson && nodePerson.gender === 'F';
+      if (t === 'F') return '아버지';
+      if (t === 'M') return '어머니';
+      if (t === 'B') return '남자 형제';
+      if (t === 'Z') return '여자 형제';
+      if (t === 'C') return female ? '딸' : '아들';
+      if (t === 'S') return female ? '아내' : '남편';
+      return t;
+    });
+
+    // 세대 차이: 위로 +1(F·M), 아래로 -1(C)
+    const gen = tokens.reduce((g, t) => g + (t === 'F' || t === 'M' ? 1 : t === 'C' ? -1 : 0), 0);
+    let title = target.name;
+    if (rest.length === 1 && (rest[0] === 'F' || rest[0] === 'M')) {
+      if (gen >= 2) title = '사돈 ' + (rest[0] === 'F' ? '할아버지' : '할머니');
+      else title = '사돈어른';
+    }
+    return { title: title, description: anchorTitle + '의 ' + words.join('의 ') };
+  }
+
   function determineSide(pathInfo, target, me) {
     if (!pathInfo || !pathInfo.tokens) return { side: 'other', sideLabel: '우리 가족' };
     const tokens = pathInfo.tokens;
@@ -1062,6 +1104,7 @@ html, body {
     if (pathInfo.path === 'SELF') return { side: 'nuclear', sideLabel: '나' };
     // 우리 집: 한 단계 관계(부모·형제자매·배우자·자녀)와 그 아래 자녀 계열(손주 등)
     if (tokens.length === 1 || tokens.every((t) => t === 'C')) return { side: 'nuclear', sideLabel: '우리 집' };
+    if (findSaddonBridge(tokens) >= 0) return { side: 'saddon', sideLabel: '사돈' };
     if (t0 === 'F') return { side: 'paternal', sideLabel: '아빠 쪽' };
     if (t0 === 'M') return { side: 'maternal', sideLabel: '엄마 쪽' };
     if (t0 === 'S') return { side: 'inlaw', sideLabel: '배우자 쪽' };
@@ -1144,16 +1187,21 @@ html, body {
     const matched = matchTitleFromTable(pathInfo, me, target, byId, titlesTable);
     const resolved = matched
       ? { title: matched.callTitle, description: matched.relationDesc }
+      : pathInfo && pathInfo.tokens && findSaddonBridge(pathInfo.tokens) >= 0
+      ? buildSaddonTitle(pathInfo, me, target, byId, titlesTable)
       : buildFallbackTitle(pathInfo, me, target, byId);
 
     const sideInfo = determineSide(pathInfo, target, me);
+    if (chon === null && sideInfo.side === 'saddon') chonLabel = '사돈';
     const displayTitle = target.nickname && target.nickname.trim() ? target.nickname.trim() : resolved.title;
 
     // Build exact PRD kids sentence: "고모 · 3촌 · 아빠의 누나예요 · 나보다 32살 많아요"
     const descForKids = resolved.description
       ? (resolved.description.endsWith('예요') || resolved.description.endsWith('에요')
           ? resolved.description
-          : resolved.description + (/[가-힣]$/.test(resolved.description) ? '예요' : ''))
+          : resolved.description + (/[가-힣]$/.test(resolved.description)
+              ? ((resolved.description.charCodeAt(resolved.description.length - 1) - 0xac00) % 28 ? '이에요' : '예요')
+              : ''))
       : '';
     const sentenceParts = [displayTitle, chonLabel];
     if (descForKids) sentenceParts.push(descForKids);
@@ -3304,6 +3352,7 @@ html, body {
       { id: 'paternal', label: '아빠 쪽' },
       { id: 'maternal', label: '엄마 쪽' }
     ];
+    if (enriched.some((it) => it.kin.side === 'saddon')) filters.push({ id: 'saddon', label: '사돈' });
 
     container.innerHTML =
       '<div class="mb-4 space-y-3">' +

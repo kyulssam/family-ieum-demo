@@ -290,6 +290,7 @@
       { id: 'paternal', label: '아빠 쪽' },
       { id: 'maternal', label: '엄마 쪽' }
     ];
+    if (enriched.some((it) => it.kin.side === 'saddon')) filters.push({ id: 'saddon', label: '사돈' });
 
     container.innerHTML =
       '<div class="mb-4 space-y-3">' +
