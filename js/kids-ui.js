@@ -6,7 +6,7 @@
   const state = {
     pinBuffer: '',
     pinError: '',
-    tab: 'cards', // 'cards' | 'agenames' | 'zodiac' | 'quiz'
+    tab: 'cards', // 'cards' | 'tree' | 'agenames' | 'zodiac' | 'quiz'
     filterSide: 'all', // 'all' | 'paternal' | 'maternal' | 'nuclear'
     searchQuery: '',
     selectedZodiacOrder: null,
@@ -184,6 +184,7 @@
 
     const tabs = [
       { id: 'cards', label: '가족 카드' },
+      { id: 'tree', label: '가계도' },
       { id: 'agenames', label: '나이 이름' },
       { id: 'zodiac', label: '12지 띠' },
       { id: 'quiz', label: '호칭 퀴즈' }
@@ -246,9 +247,24 @@
 
     const body = container.querySelector('#kidsTabBody');
     if (state.tab === 'cards') renderCardsTab(body, me);
+    else if (state.tab === 'tree') renderTreeTab(body, me, container);
     else if (state.tab === 'agenames') renderAgeNamesTab(body, me);
     else if (state.tab === 'zodiac') renderZodiacTab(body, me);
     else if (state.tab === 'quiz') renderQuizTab(body, me);
+  }
+
+  function renderTreeTab(body, me, container) {
+    if (!Ieum.FamilyTree) return;
+    Ieum.FamilyTree.render(body, me, {
+      speak: speakKorean,
+      onDetail: (pid) => openKidsDetailModal(pid, me),
+      onReroot: (pid) => {
+        Ieum.App.updateSession({ kidsMeId: pid });
+        state.tab = 'tree';
+        render(container);
+        global.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
   }
 
   function renderCardsTab(container, me) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-ieum-v2';
+const CACHE_NAME = 'family-ieum-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './js/seed-data.js',
   './js/store.js',
   './js/kakao.js',
+  './js/family-tree.js',
   './js/kids-ui.js',
   './js/adult-ui.js',
   './js/intake.js',

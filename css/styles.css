@@ -372,3 +372,48 @@ html, body {
   border-color: #00754A;
   box-shadow: 0 0 0 3px rgba(0, 117, 74, 0.14);
 }
+
+/* ---------- 어린이용 가계도 ---------- */
+.tree-scroll { overflow-x: auto; overflow-y: hidden; padding: 0; -webkit-overflow-scrolling: touch; }
+.tree-canvas { position: relative; margin: 0 auto; }
+.tree-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tree-lines line { stroke: #b7bcc3; stroke-width: 2; }
+.tree-node {
+  position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: 8px 4px 6px; border-radius: 16px; border: 2px solid #dfe1e4; background: #fff;
+  text-align: center; cursor: pointer; transition: opacity .15s, transform .15s, box-shadow .15s;
+}
+.tree-node:hover { transform: translateY(-2px); }
+.tree-node:focus-visible { outline: 3px solid #30a83c; outline-offset: 2px; }
+.tree-photo { width: 56px; height: 56px; border: 3px solid #fff; box-shadow: 0 0 0 2px currentColor; color: #dfe1e4; flex-shrink: 0; }
+.tree-title { margin-top: 6px; font-size: 15px; font-weight: 800; line-height: 1.15; color: #000; word-break: keep-all; }
+.tree-name { font-size: 12px; color: #4b4d50; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tree-chon { font-size: 11px; font-weight: 700; color: #6b6d70; line-height: 1.3; }
+.tree-node-paternal { background: #fdecef; border-color: #f4b8c3; }
+.tree-node-paternal .tree-photo { color: #ce1736; }
+.tree-node-maternal { background: #e9f1fc; border-color: #b4cdef; }
+.tree-node-maternal .tree-photo { color: #034eb1; }
+.tree-node-nuclear { background: #f3f5f7; border-color: #d2d6db; }
+.tree-node-nuclear .tree-photo { color: #8a8f96; }
+.tree-node-inlaw { background: #fff4e6; border-color: #f5cf9f; }
+.tree-node-inlaw .tree-photo { color: #c46a00; }
+.tree-node-saddon { background: #f3effc; border-color: #cfc3ef; }
+.tree-node-saddon .tree-photo { color: #6a4bc4; }
+.tree-node-me { background: #defde4; border: 3px solid #30a83c; }
+.tree-node-me .tree-photo { color: #30a83c; }
+.tree-node-me .tree-title { color: #197e25; font-size: 17px; }
+.tree-node-deceased .tree-photo { filter: grayscale(1); }
+.tree-node-dim { opacity: .3; }
+.tree-node-selected { box-shadow: 0 0 0 4px rgba(48,168,60,.35); }
+.tree-step {
+  position: absolute; top: -10px; right: -10px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px;
+  background: #30a83c; color: #fff; font-size: 14px; font-weight: 800; line-height: 26px; box-shadow: 0 0 0 3px #fff;
+}
+.tree-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 9999px; background: #f3f5f7; font-size: 14px; font-weight: 700; }
+.tree-chip-num { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 10px; background: #30a83c; color: #fff; font-size: 12px; }
+.tree-arrow { color: #9aa0a6; font-weight: 700; }
+.tree-tip { background: #fff8e1; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+.tree-legend-paternal { background: #fdecef; color: #ce1736; font-weight: 700; }
+.tree-legend-maternal { background: #e9f1fc; color: #034eb1; font-weight: 700; }
+.tree-legend-nuclear { background: #eef0f3; color: #4b4d50; font-weight: 700; }
+.tree-legend-me { background: #defde4; color: #197e25; font-weight: 700; }
